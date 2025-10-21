@@ -1,0 +1,8 @@
+Desafío 1: Duración Personalizable
+Objetivo: El temporizador está actualmente codificado a 60 segundos. Modifica la aplicación para que el usuario pueda tocar la pantalla de tiempo inicial (01:00) para ingresar una duración personalizada.
+Pensamiento Arquitectónico:
+¿Cómo lo activará la UI? Un InkWell o GestureDetector alrededor del TimerText cuando el estado es TimerInitial.
+¿Cómo obtendrás la entrada del usuario? Un cuadro de diálogo (showDialog) es una buena opción.
+¿Cómo llegará la nueva duración al BLoC? El valor del diálogo debe pasarse al evento TimerStarted.
+Sugerencia de Prompt Proactivo de IA:
+gcloud alpha gemini chat "In Flutter, how can I show a dialog with a text input field when a button is pressed? Show me how to get the entered value back into my main widget so I can pass it to my TimerStarted event."

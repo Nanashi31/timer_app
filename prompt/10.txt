@@ -1,0 +1,8 @@
+Desafío 2: Retroalimentación Visual
+Objetivo: Agrega un CircularProgressIndicator que envuelva el texto del temporizador. El indicador debe comenzar lleno y agotarse visualmente a medida que el temporizador cuenta hacia atrás, proporcionando una representación visual intuitiva del tiempo restante.
+Pensamiento Arquitectónico:
+¿Qué widgets necesitarás? Un Stack es perfecto para superponer el indicador de progreso sobre (o detrás) del TimerText.
+¿Cómo controlas el CircularProgressIndicator? Su propiedad value toma un double de 0.0 a 1.0.
+¿Cómo calculas este valor? Necesitarás tanto la duration actual del estado como la duración inicial de inicio. La fórmula será algo como duracionActual / duracionInicial. Esto significa que podrías necesitar agregar la duración inicial a tu TimerState.
+Sugerencia de Prompt Proactivo de IA:
+gcloud alpha gemini chat "Generate a Flutter widget that uses a Stack and a CircularProgressIndicator. The indicator's value should be controllable by a variable from 0.0 to 1.0. How would I calculate this value based on the current duration and the initial duration of my timer?"

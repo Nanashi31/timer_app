@@ -1,0 +1,10 @@
+Desafío 4: Agregar Vueltas (Laps)
+Objetivo: Cuando el temporizador esté en el estado TimerRunInProgress, agrega un botón "Lap". Al presionarlo, se debe registrar el tiempo actual sin detener ni pausar el temporizador. Muestra la lista de los tiempos de vuelta registrados en la pantalla.
+Pensamiento Arquitectónico:
+Este es el desafío más complejo y afecta a todas las capas de nuestra arquitectura.
+Estado (State): ¿Cómo almacenarás los tiempos de vuelta? Tu TimerState necesitará una nueva propiedad, probablemente una List<int> para guardar las duraciones de las vueltas.
+Eventos (Events): Necesitarás un nuevo evento, como TimerLapPressed.
+Lógica (BLoC): Necesitarás un nuevo manejador de eventos en tu TimerBloc para TimerLapPressed. Cuando se reciba este evento, el manejador debe obtener la state.duration actual, agregarla a la lista de vueltas y emitir un nuevo estado TimerRunInProgress con la lista actualizada.
+UI: Necesitarás un nuevo botón "Lap" en tu widget ActionsButtons, visible solo durante el estado TimerRunInProgress. También necesitarás un nuevo widget (quizás un ListView) para mostrar la lista de vueltas desde el estado.
+Sugerencia de Prompt Proactivo de IA:
+gcloud alpha gemini chat "I need to add a lap feature to my TimerBloc. Suggest modifications to my TimerState to hold a List<int> of lap times. What new event should I create, and how would the event handler in the BLoC update this list without altering the main timer's countdown?"

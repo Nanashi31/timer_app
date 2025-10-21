@@ -1,0 +1,59 @@
+## Parte 2: El Corazón de la App - Capas de Dominio y Datos
+
+Comenzaremos desde el núcleo de la aplicación hacia afuera. La capa de dominio define las reglas y la lógica de negocio pura, mientras que la capa de datos implementa cómo se conectan esas reglas con el mundo exterior.
+
+### La Capa de Dominio: Lógica Pura y Contratos
+
+El dominio es la capa más interna y no depende de ninguna otra. Contiene nuestras "joyas de la corona": la lógica de negocio y las definiciones abstractas (contratos).
+
+1. La Entidad de Negocio: Ticker
+
+Nuestra lógica de negocio principal es la capacidad de generar una cuenta regresiva. La clase Ticker encapsula esta responsabilidad. La consideramos una "entidad" porque es un objeto fundamental en el dominio de nuestra aplicación.
+
+Crea el archivo `lib/features/timer/domain/entities/ticker.dart`:
+
+/// The `Ticker` class in Dart provides a stream of integers that emit a value every second.
+class Ticker {
+  const Ticker();
+
+  Stream<int> tick() {
+    return Stream.periodic(const Duration(seconds: 1), (x) => x);
+  }
+}
+
+Esta clase es completamente independiente. No sabe nada sobre BLoC, Flutter o de dónde vendrán los datos. Su única misión es generar un Stream de enteros que represente un periodo de tiempo.
+2. El Contrato del Repositorio: TimerRepository
+A continuación, definimos un "contrato" abstracto. Este contrato establece que cualquier parte de la aplicación que quiera interactuar con la lógica del temporizador debe hacerlo a través de una interfaz que tenga un método ticker. Esto desacopla la capa de aplicación de los detalles de implementación.
+Crea el archivo lib/features/timer/domain/repositories/timer_repository.dart:
+/// The `TimerRepository` class in Dart provides a stream of integer values representing time ticks.
+abstract class TimerRepository {
+  Stream<int> ticker();
+}
+
+### La Capa de Datos: La Implementación Concreta
+
+La capa de datos es responsable de implementar los contratos definidos en el dominio. Actúa como un puente entre la lógica de negocio pura y el resto de la aplicación.
+
+Implementando el Repositorio: `TimerRepositoryImpl`
+
+Esta clase concreta cumple con el contrato `TimerRepository`. Su trabajo es tomar la entidad `Ticker` del dominio y usarla para proporcionar el flujo de datos requerido.
+
+Crea el archivo `lib/features/timer/data/repositories/timer_repository_impl.dart`:
+
+Dart
+
+import 'package:javerage_timer/features/timer/domain/repositories/timer_repository.dart';
+import 'package:javerage_timer/features/timer/domain/entities/ticker.dart';
+
+/// The `TimerRepositoryImpl` class implements the `TimerRepository` interface and provides a stream of
+/// ticks using a `Ticker` instance.
+class TimerRepositoryImpl implements TimerRepository {
+  TimerRepositoryImpl(this._ticker);
+
+  final Ticker _ticker;
+
+  @override
+  Stream<int> ticker() => _ticker.tick();
+}
+
+Observa el patrón de Inyección de Dependencias: TimerRepositoryImpl no crea su propia instancia de Ticker, sino que la recibe en su constructor. Esto hace que nuestro código sea modular y fácil de probar, ya que podríamos "inyectar" un Ticker falso durante las pruebas.

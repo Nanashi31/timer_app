@@ -1,0 +1,167 @@
+## Parte 3: El Cerebro de la Operación - La Capa de Aplicación (BLoC)
+
+Con las capas de datos y dominio listas, es hora de construir el cerebro: el `TimerBloc`. Este componente orquestará la lógica, escuchará eventos de la UI y producirá estados que la UI pueda mostrar.
+
+### Una Conversación con tu App: Eventos y Estados
+
+- **Eventos**: Mensajes de la UI al BLoC (ej. "el usuario presionó start").
+- **Estados**: Mensajes del BLoC a la UI (ej. "el temporizador está corriendo en 34 segundos").
+
+1. Definiendo los Eventos
+
+Crea el archivo `lib/features/timer/application/timer_event.dart`:
+
+part of 'timer_bloc.dart';
+
+
+/// The `sealed class TimerEvent extends Equatable` declaration in Dart is creating a base class called
+/// `TimerEvent` that is marked as `sealed`. In Dart, a sealed class restricts its subclasses to be
+/// defined in the same file. This helps in ensuring that all possible subclasses of `TimerEvent` are
+/// known and handled within the same file.
+sealed class TimerEvent extends Equatable {
+  const TimerEvent();
+
+  @override
+  List<Object> get props => [];
+}
+
+/// The `TimerStarted` class in Dart represents an event indicating the start of a timer with a
+/// specified duration.
+class TimerStarted extends TimerEvent {
+  const TimerStarted({required this.duration});
+  final int duration;
+}
+
+/// The `TimerTicked` class represents an event that occurs when a timer ticks with a specified
+/// duration.
+class TimerTicked extends TimerEvent {
+  const TimerTicked({required this.duration});
+  final int duration;
+
+  @override
+  List<Object> get props => [duration];
+}
+
+/// The `TimerPaused` class is a Dart class that represents an event where a timer is paused.
+class TimerPaused extends TimerEvent {
+  const TimerPaused();
+}
+
+/// The `TimerReset` class is a subclass of `TimerEvent` in Dart that represents an event to reset the
+/// timer.
+class TimerReset extends TimerEvent {
+  const TimerReset();
+}
+
+2. Definiendo los Estados
+
+Crea el archivo `lib/features/timer/application/timer_state.dart`:
+
+part of 'timer_bloc.dart';
+
+/// The `sealed class TimerState extends Equatable` in Dart is defining a base class `TimerState` that
+/// is marked as `sealed`. In Dart, a sealed class restricts its subclasses to be defined in the same
+/// file. This helps in ensuring that all possible subclasses of `TimerState` are known and handled
+/// within the same file.
+sealed class TimerState extends Equatable {
+  const TimerState(this.duration);
+  final int duration;
+
+  @override
+  List<Object> get props => [duration];
+}
+
+/// The `TimerInitial` class represents the initial state of a timer with a specified duration in Dart.
+class TimerInitial extends TimerState {
+  const TimerInitial(super.duration);
+
+  @override
+  String toString() => 'TimerInitial { duration: $duration }';
+}
+
+/// The `TimerTicking` class represents the state of a timer that is currently ticking with a specific
+/// duration.
+class TimerTicking extends TimerState {
+  const TimerTicking(super.duration);
+
+  @override
+  String toString() => 'TimerTicking { duration: $duration }';
+}
+
+/// The `TimerFinished` class represents a state where the timer has finished.
+class TimerFinished extends TimerState {
+  const TimerFinished() : super(0);
+}
+
+### 3. Implementando el TimerBloc
+
+Ahora, unimos todo. El BLoC es una máquina de estados que transita de un estado a otro en respuesta a los eventos.
+
+Crea el archivo `lib/features/timer/application/timer_bloc.dart`:
+
+import 'dart:async';
+
+import 'package:bloc/bloc.dart';
+import 'package:equatable/equatable.dart';
+import 'package:javerage_timer/features/timer/domain/repositories/timer_repository.dart';
+
+part 'timer_event.dart';
+part 'timer_state.dart';
+
+/// The TimerBloc class in Dart is responsible for managing timer events and states, utilizing a
+/// TimerRepository for functionality like starting, ticking, pausing, and resetting timers.
+class TimerBloc extends Bloc<TimerEvent, TimerState> {
+  TimerBloc({required TimerRepository timerRepository})
+      : _timerRepository = timerRepository,
+        super(const TimerInitial(_duration)) {
+    on<TimerStarted>(_onStarted);
+    on<TimerTicked>(_onTicked);
+    on<TimerPaused>(_onPaused);
+    on<TimerReset>(_onReset);
+  }
+
+  final TimerRepository _timerRepository;
+  static const int _duration = 60;
+
+  StreamSubscription<int>? _tickerSubscription;
+
+  @override
+  Future<void> close() {
+    _tickerSubscription?.cancel();
+    return super.close();
+  }
+
+  void _onStarted(TimerStarted event, Emitter<TimerState> emit) {
+    emit(TimerTicking(event.duration));
+    _tickerSubscription?.cancel();
+    _tickerSubscription = _timerRepository
+        .ticker()
+        .listen((ticks) => add(TimerTicked(duration: event.duration - ticks)));
+  }
+
+  void _onTicked(TimerTicked event, Emitter<TimerState> emit) {
+    emit(
+      event.duration > 0
+          ? TimerTicking(event.duration)
+          : const TimerFinished(),
+    );
+  }
+
+  void _onPaused(TimerPaused event, Emitter<TimerState> emit) {
+    if (state is TimerTicking) {
+      _tickerSubscription?.pause();
+      emit(TimerInitial(state.duration));
+    }
+  }
+
+  void _onReset(TimerReset event, Emitter<TimerState> emit) {
+    _tickerSubscription?.cancel();
+    emit(const TimerInitial(_duration));
+  }
+}
+
+- **Constructor**: Recibe el `TimerRepository` (Inyección de Dependencias) y registra un manejador para cada evento.
+- **`_onStarted`**: Emite el estado `TimerRunInProgress`, cancela cualquier suscripción anterior y escucha el nuevo stream del `ticker`. Por cada tick, agrega un evento interno `_TimerTicked`.
+- **`_onTicked`**: Emite un nuevo estado `TimerRunInProgress` con el tiempo actualizado, o `TimerRunComplete` si el tiempo llega a cero.
+- **`_onPaused` / `_onResumed`**: Pausan o reanudan la suscripción al stream y emiten el estado correspondiente (`TimerRunPause` o `TimerRunInProgress`).
+- **`close()`**: Es crucial cancelar la suscripción en este método para evitar fugas de memoria cuando el BLoC ya no se necesite.

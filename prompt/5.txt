@@ -1,0 +1,64 @@
+## Parte 5: Ensamblaje Final
+
+Finalmente, conectamos nuestra `TimerScreen` a la aplicación principal.
+
+1. El Tema de la Aplicación: app_theme.dart
+
+Es una buena práctica mantener la configuración del tema en un archivo separado.
+
+Crea el archivo `lib/core/theme/app_theme.dart`:
+
+import 'package:flutter/material.dart';
+
+/// The `AppTheme` class in Dart defines a method to retrieve a theme with Material3 design and a custom
+/// color scheme.
+class AppTheme {
+  ThemeData getTheme() => ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color.fromRGBO(72, 74, 126, 1),
+        ),
+      );
+}
+
+2. El Widget Raíz de la App: `timer_app.dart`
+
+Este widget configura el MaterialApp, que es el punto de partida de la mayoría de las aplicaciones de Flutter.
+
+Crea el archivo `lib/core/app/timer_app.dart`:
+
+import 'package:flutter/material.dart';
+import 'package:javerage_timer/core/theme/app_theme.dart';
+import 'package:javerage_timer/features/timer/presentation/screens/timer_screen.dart';
+
+
+/// The TimerApp class is a StatelessWidget that represents an app with a timer screen.
+class TimerApp extends StatelessWidget {
+  const TimerApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Timer',
+      theme: AppTheme().getTheme(),
+      home: const TimerScreen(),
+    );
+  }
+}
+
+3. El Punto de Entrada: `main.dart`
+
+Por último, actualiza tu main.dart para que ejecute el widget App.
+
+Reemplaza el contenido de `lib/main.dart`:
+
+import 'package:flutter/material.dart';
+import 'package:javerage_timer/core/app/timer_app.dart';
+
+/// The above function initializes and runs a TimerApp in Dart.
+void main() {
+  runApp(const TimerApp());
+}
+
+¡Y eso es todo! Ejecuta flutter run en tu terminal. Ahora tienes una aplicación de temporizador funcional, eficiente y construida sobre una arquitectura profesional y escalable.

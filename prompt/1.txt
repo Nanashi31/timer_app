@@ -1,0 +1,1 @@
+gcloud alpha gemini chat "Generate a bash command to create the following directory structure inside the 'lib' folder: core/app, core/theme, features/timer/application, features/timer/data/repositories, features/timer/domain/entities, features/timer/domain/repositories, features/timer/presentation/screens, features/timer/presentation/widgets"

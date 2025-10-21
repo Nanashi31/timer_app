@@ -1,0 +1,254 @@
+## Parte 4: Dándole Vida - La Capa de Presentación
+
+Con toda la lógica lista, es hora de construir la interfaz de usuario. Seguiremos un enfoque "de adentro hacia afuera", creando primero los widgets más pequeños.
+
+1. El Fondo Animado: `custom_waves.dart`
+
+Este widget utiliza el paquete wave para crear un fondo animado.
+
+Crea el archivo `lib/features/timer/presentation/widgets/custom_waves.dart`:
+
+import 'package:flutter/material.dart';
+import 'package:wave/config.dart';
+import 'package:wave/wave.dart';
+
+/// The `CustomWaves` class creates a widget with custom wave configurations for a visually appealing
+/// design.
+class CustomWaves extends StatelessWidget {
+  const CustomWaves({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return WaveWidget(
+      config: CustomConfig(
+        gradients: [
+          [
+            const Color.fromRGBO(72, 136, 199, 1),
+            const Color.fromRGBO(72, 136, 199, 1),
+          ],
+          [
+            const Color.fromRGBO(72, 136, 199, 0.8),
+            const Color.fromRGBO(72, 136, 199, 0.8),
+          ],
+          [
+            const Color.fromRGBO(72, 136, 199, 0.6),
+            const Color.fromRGBO(72, 136, 199, 0.6),
+          ],
+          [
+            const Color.fromRGBO(72, 136, 199, 0.4),
+            const Color.fromRGBO(72, 136, 199, 0.4),
+          ],
+        ],
+        durations: [30000, 21000, 18000, 50000],
+
+        heightPercentages: [0.30, 0.28, 0.30, 0.26],
+        blur: const MaskFilter.blur(BlurStyle.solid, 10),
+        gradientBegin: Alignment.bottomLeft,
+        gradientEnd: Alignment.topRight,
+      ),
+      waveAmplitude: 35,
+      size: const Size(double.infinity, double.infinity),
+    );
+  }
+}
+
+2. El Contenedor del Fondo: `background.dart`
+
+Un widget simple que solo muestra nuestras olas, puedes cambiar el fondo a cualquier otra animación.
+
+Crea el archivo `lib/features/timer/presentation/widgets/background.dart`:
+
+import 'package:flutter/material.dart';
+import 'package:javerage_timer/features/timer/presentation/widgets/custom_waves.dart';
+
+/// The `Background` class is a StatelessWidget that returns a `CustomWaves` widget in its build method.
+class Background extends StatelessWidget {
+  const Background({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const CustomWaves();
+  }
+}
+
+3. El Texto del Temporizador: `timer_text.dart`
+
+Este widget se suscribe a los cambios de duration en el BLoC y muestra el tiempo formateado.
+
+Crea el archivo `lib/features/timer/presentation/widgets/timer_text.dart`:
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:javerage_timer/features/timer/application/timer_bloc.dart';
+
+/// The TimerText class is a StatelessWidget in Dart that displays a timer in minutes and seconds
+/// format.
+class TimerText extends StatelessWidget {
+  const TimerText({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = context.select((TimerBloc bloc) => bloc.state.duration);
+    final minutesStr = ((duration / 60) % 60).floor().toString().padLeft(
+      2,
+      '0',
+    );
+    final secondsStr = (duration % 60).floor().toString().padLeft(2, '0');
+    return Text(
+      '$minutesStr:$secondsStr',
+      style: Theme.of(context).textTheme.headlineLarge,
+    );
+  }
+}
+
+Usamos `context.select` para una optimización clave: este widget solo se reconstruirá si el valor de `duration` cambia, ignorando otros cambios de estado.
+
+4. Los Botones de Acción: `actions_buttons.dart`
+
+Este widget muestra diferentes botones según el estado actual del temporizador.
+
+Crea el archivo `lib/features/timer/presentation/widgets/actions_buttons.dart`:
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:javerage_timer/features/timer/application/timer_bloc.dart';
+
+/// The `ActionsButtons` class in Dart is a stateless widget that displays different action buttons
+/// based on the state of a `TimerBloc` in a Flutter application.
+class ActionsButtons extends StatelessWidget {
+  const ActionsButtons({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<TimerBloc, TimerState>(
+      buildWhen: (prev, state) => prev.runtimeType != state.runtimeType,
+      builder: (context, state) {
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            ...switch (state) {
+              TimerInitial() => [
+                FloatingActionButton(
+                  child: const Icon(Icons.play_arrow),
+                  onPressed: () => context.read<TimerBloc>().add(
+                    TimerStarted(duration: state.duration),
+                  ),
+                ),
+              ],
+              TimerTicking() => [
+                FloatingActionButton(
+                  child: const Icon(Icons.pause),
+                  onPressed: () =>
+                      context.read<TimerBloc>().add(const TimerPaused()),
+                ),
+                FloatingActionButton(
+                  child: const Icon(Icons.replay),
+                  onPressed: () =>
+                      context.read<TimerBloc>().add(const TimerReset()),
+                ),
+              ],
+              TimerFinished() => [
+                FloatingActionButton(
+                  child: const Icon(Icons.replay),
+                  onPressed: () =>
+                      context.read<TimerBloc>().add(const TimerReset()),
+                ),
+              ],
+            },
+          ],
+        );
+      },
+    );
+  }
+}
+
+Aquí, `buildWhen` evita que los botones se reconstruyan con cada tick del temporizador. Solo se reconstruyen cuando el *tipo* de estado cambia (de `Initial` a `InProgress`, etc.).
+
+5. La Vista Principal: `timer_view.dart`
+
+Este widget ensambla todos nuestros pequeños widgets en una sola pantalla.
+
+Crea el archivo `lib/features/timer/presentation/widgets/timer_view.dart`:
+
+import 'package:flutter/material.dart';
+import 'package:javerage_timer/features/timer/presentation/widgets/actions_buttons.dart';
+import 'package:javerage_timer/features/timer/presentation/widgets/background.dart';
+import 'package:javerage_timer/features/timer/presentation/widgets/timer_text.dart';
+
+/// The TimerView class in Dart defines a widget for displaying a timer with associated actions in a
+/// responsive layout.
+class TimerView extends StatelessWidget {
+  const TimerView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Timer')),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final isPortrait = constraints.maxHeight > constraints.maxWidth;
+          final verticalPadding = isPortrait
+              ? constraints.maxHeight * 0.1
+              : constraints.maxHeight * 0.05;
+          return Stack(
+            children: [
+              const Background(),
+              _TimerView(verticalPadding: verticalPadding),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The _TimerView class is a StatelessWidget in Dart that displays a TimerText widget with specified
+/// vertical padding and ActionButtons below it.
+class _TimerView extends StatelessWidget {
+  const _TimerView({required this.verticalPadding});
+
+  final double verticalPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: <Widget>[
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: verticalPadding),
+          child: const Center(child: TimerText()),
+        ),
+        const ActionsButtons(),
+      ],
+    );
+  }
+}
+
+6. La Pantalla y el Proveedor del BLoC: `timer_screen.dart`
+
+Este es el punto de entrada para nuestra característica. Su trabajo más importante es crear y proporcionar (BlocProvider) el TimerBloc a todos los widgets hijos.
+
+Crea el archivo `lib/features/timer/presentation/screens/timer_screen.dart`:
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:javerage_timer/features/timer/application/timer_bloc.dart';
+import 'package:javerage_timer/features/timer/data/repositories/timer_repository_impl.dart';
+import 'package:javerage_timer/features/timer/domain/entities/ticker.dart';
+import 'package:javerage_timer/features/timer/presentation/widgets/timer_view.dart';
+
+/// The TimerScreen class is a StatelessWidget that provides a TimerBloc to its child TimerView.
+class TimerScreen extends StatelessWidget {
+  const TimerScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => TimerBloc(timerRepository: TimerRepositoryImpl(Ticker())),
+      child: const TimerView(),
+    );
+  }
+}
+
+Aquí es donde todo se conecta: creamos el Ticker, lo pasamos al TimerRepositoryImpl, y este a su vez se inyecta en el TimerBloc.

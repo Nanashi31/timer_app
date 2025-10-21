@@ -1,0 +1,8 @@
+Desafío 3: Notificaciones Sonoras
+Objetivo: Cuando el temporizador llegue a cero y entre en el estado TimerRunComplete, reproduce un sonido de notificación corto.
+Pensamiento Arquitectónico:
+¿Cómo reproduces audio en Flutter? Necesitarás encontrar un paquete en pub.dev.
+¿Dónde debería vivir la lógica para reproducir el sonido? Podrías activarlo desde la UI usando un BlocListener, que está diseñado para acciones de "una sola vez" como mostrar snackbars o reproducir sonidos en respuesta a cambios de estado.
+¿Cómo incluyes un archivo de audio en tu aplicación? Necesitarás agregarlo a una carpeta de assets y declararlo en tu pubspec.yaml.
+Sugerencia de Prompt Proactivo de IA:
+gcloud alpha gemini chat "What is a lightweight Flutter package for playing a short audio file from the assets folder? Provide a simple code example of how to initialize the player and play a sound."
